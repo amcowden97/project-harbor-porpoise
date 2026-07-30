@@ -28,17 +28,15 @@ validated records from `data/fixtures/vessels.json`.
 
 ## Ingestion pipeline
 
-Future source adapters will fetch or receive source records, normalize them,
-validate them as `app.models.Vessel`, and then persist them. Every adapter must
-produce the canonical fields: MMSI, name, position, speed, course, vessel type,
-and observation time. The API reads canonical records and never exposes a
+Fixture, replay, and live TCP sources normalize observations and validate them
+as `app.models.Vessel`. The live provider handles raw NMEA transport separately
+from decoding and normalization. The latest-state store applies ordering and
+live-vessel expiry. The API reads canonical records and never exposes a
 source-specific payload.
 
 ```text
-source adapter -> normalize -> Vessel validation -> repository -> /api/v1
+provider/source -> normalize -> Vessel validation -> latest state -> /api/v1
 ```
-
-No live AIS ingestion is part of this sprint.
 
 ## Future plugins
 

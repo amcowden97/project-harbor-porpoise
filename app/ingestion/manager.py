@@ -9,6 +9,8 @@ from datetime import datetime
 from app.config import IngestionSettings
 from app.ingestion.base import SourceConfigurationError, VesselSource
 from app.ingestion.fixture import FixtureVesselSource
+from app.ingestion.live import LiveAisSource
+from app.ingestion.providers.tcp import TcpAisProvider
 from app.ingestion.replay import ReplayVesselSource
 from app.ingestion.store import VesselStore
 
@@ -37,8 +39,23 @@ def create_source(settings: IngestionSettings) -> VesselSource:
             speed=settings.replay_speed,
             loop=settings.replay_loop,
         )
+    if settings.source == "live":
+        if settings.live.provider != "tcp":
+            raise SourceConfigurationError(
+                f"unsupported live AIS provider {settings.live.provider!r}; expected 'tcp'"
+            )
+        return LiveAisSource(
+            TcpAisProvider(
+                settings.live.host,
+                settings.live.port,
+                reconnect_seconds=settings.reconnect_seconds,
+                max_line_bytes=settings.live.max_line_bytes,
+            ),
+            region=settings.region,
+        )
     raise SourceConfigurationError(
-        f"unsupported ingestion source {settings.source!r}; expected 'fixture' or 'replay'"
+        f"unsupported ingestion source {settings.source!r}; "
+        "expected 'fixture', 'replay', or 'live'"
     )
 
 
@@ -50,6 +67,8 @@ class IngestionManager:
         self.store = store
         self._task: asyncio.Task[None] | None = None
         self._health = IngestionHealth(configured_source=source.name)
+        self._positions_accepted = 0
+        self._out_of_order_rejections = 0
 
     @property
     def running(self) -> bool:
@@ -67,6 +86,7 @@ class IngestionManager:
     async def stop(self) -> None:
         """Cancel and await the current consumer."""
 
+        await self.source.close()
         if self._task is not None and not self._task.done():
             self._task.cancel()
             with suppress(asyncio.CancelledError):
@@ -86,8 +106,12 @@ class IngestionManager:
                 if self.store.update(vessel):
                     self._health.accepted_observations += 1
                     self._health.last_processed_at = vessel.observed_at
+                    if getattr(self.source, "last_observation_is_position", False):
+                        self._positions_accepted += 1
                 else:
                     self._health.rejected_observations += 1
+                    if getattr(self.source, "last_observation_is_position", False):
+                        self._out_of_order_rejections += 1
                 self._health.tracked_vessels = len(self.store.list())
             self._health.rejected_observations += getattr(self.source, "rejected_records", 0)
             self._health.status = "completed"
@@ -108,4 +132,13 @@ class IngestionManager:
         """Return safe operational state for the health API."""
 
         self._health.tracked_vessels = len(self.store.list())
-        return asdict(self._health)
+        details = getattr(self.source, "health", lambda: {})()
+        if self.source.name == "live":
+            details["source"] = self.source.name
+            details["positions_accepted"] = self._positions_accepted
+            details["last_position_accepted_at"] = self._health.last_processed_at
+            details["out_of_order_rejections"] = self._out_of_order_rejections
+            details["active_vessel_count"] = self._health.tracked_vessels
+            if self._health.last_error is None:
+                details["last_error"] = details.get("last_connection_error")
+        return {**asdict(self._health), **details}

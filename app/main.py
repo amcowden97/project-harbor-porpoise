@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import PROJECT_ROOT, get_settings
 from app.ingestion.fixture import FixtureVesselSource
+from app.ingestion.live import LiveAisSource
 from app.ingestion.manager import IngestionManager, create_source
 from app.ingestion.store import LatestVesselStore
 from app.models import VesselCollection
@@ -16,7 +17,14 @@ from app.models import VesselCollection
 settings = get_settings()
 source = create_source(settings.ingestion)
 initial_vessels = source.load() if isinstance(source, FixtureVesselSource) else []
-vessel_store = LatestVesselStore(initial_vessels)
+vessel_store = LatestVesselStore(
+    initial_vessels,
+    expiry_seconds=(
+        settings.ingestion.vessel_expiry_seconds
+        if isinstance(source, LiveAisSource)
+        else None
+    ),
+)
 ingestion_manager = IngestionManager(source, vessel_store)
 
 
