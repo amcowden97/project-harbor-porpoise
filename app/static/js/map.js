@@ -20,6 +20,7 @@ const elements = {
 };
 let map = null;
 let basemapUnavailable = false;
+const vesselMarkers = new Map();
 
 if (typeof maplibregl === "undefined") {
   basemapUnavailable = true;
@@ -73,14 +74,20 @@ function updateStats(vessels) {
 }
 function addVesselMarker(vessel) {
   if (!map) return;
+  const existingMarker = vesselMarkers.get(vessel.mmsi);
+  if (existingMarker) {
+    existingMarker.setLngLat([vessel.longitude, vessel.latitude]);
+    return;
+  }
   const meta = typeMeta(vessel.vessel_type);
   const marker = document.createElement("button");
   marker.type = "button"; marker.className = `vessel-marker ${meta.category}`;
   marker.setAttribute("aria-label", `${vessel.name}, ${meta.label}`);
   const symbol = document.createElement("span"); symbol.textContent = meta.symbol; marker.append(symbol);
   marker.addEventListener("click", () => showVessel(vessel));
-  new maplibregl.Marker({ element: marker, anchor: "center" })
+  const mapMarker = new maplibregl.Marker({ element: marker, anchor: "center" })
     .setLngLat([vessel.longitude, vessel.latitude]).addTo(map);
+  vesselMarkers.set(vessel.mmsi, mapMarker);
 }
 function isValidVessel(vessel) {
   return vessel !== null && typeof vessel === "object"
@@ -97,6 +104,13 @@ async function loadVessels() {
     const payload = await response.json();
     if (!Array.isArray(payload.vessels)) throw new Error("Vessel API returned an invalid payload");
     if (!payload.vessels.every(isValidVessel)) throw new Error("Vessel API returned a malformed vessel");
+    const activeMmsis = new Set(payload.vessels.map((vessel) => vessel.mmsi));
+    vesselMarkers.forEach((marker, mmsi) => {
+      if (!activeMmsis.has(mmsi)) {
+        marker.remove();
+        vesselMarkers.delete(mmsi);
+      }
+    });
     payload.vessels.forEach(addVesselMarker); updateStats(payload.vessels); elements.status.hidden = true;
     if (payload.vessels.length === 0) {
       elements.empty.querySelector("p").textContent = "No vessels are currently online.";
@@ -111,3 +125,4 @@ async function loadVessels() {
 }
 document.querySelector("#panel-close").addEventListener("click", closePanel);
 loadVessels();
+window.setInterval(loadVessels, 5000);

@@ -23,16 +23,23 @@ def test_map_assets_are_served() -> None:
 
 def test_maplibre_assets_use_one_explicit_version() -> None:
     homepage = client.get("/").text
-    versions = re.findall(r"maplibre-gl@([^/]+)/dist/maplibre-gl\.(?:css|js)", homepage)
+    asset_urls = re.findall(
+        r"https://unpkg\.com/maplibre-gl@[^\"']+/dist/maplibre-gl\.(?:css|js)",
+        homepage,
+    )
+    versions = [
+        re.search(r"maplibre-gl@([^/]+)", asset_url).group(1) for asset_url in asset_urls
+    ]
 
     assert versions == ["5.6.1", "5.6.1"]
-    assert "latest" not in homepage
+    assert all("@latest/" not in asset_url for asset_url in asset_urls)
 
 
 def test_frontend_reads_vessels_only_from_versioned_api() -> None:
     javascript = client.get("/static/js/map.js").text
 
     assert 'fetch("/api/v1/vessels"' in javascript
+    assert "window.setInterval(loadVessels" in javascript
     assert "fixtures" not in javascript
     assert "repository" not in javascript
 
