@@ -27,8 +27,17 @@ The following items are intentionally deferred from the v0.1 prototype.
 - **WebSocket support:** The dashboard polls the vessel API every five seconds.
   A future WebSocket transport could reduce latency and repeated full-state
   responses while preserving the repository/API boundary.
-- **SDR/AIS hardware support:** The prototype supports fixture and replay
-  sources only. A future source adapter must normalize real SDR/AIS decoder
-  output through the existing ingestion interface without coupling hardware
-  concerns to the dashboard.
-
+- **Physical receiver verification:** The TCP AIS boundary is covered by fake
+  and local streams, but no antenna, SDR, NMEA gateway, or vessel receiver has
+  been tested.
+- **AIS protocol breadth:** The v0.2 decoder targets messages 1, 2, 3, 5, 18,
+  and 24. Multipart type 5 is covered, but interleaved streams and all other
+  multipart message families need broader recorded-feed coverage.
+- **Static metadata:** Name and vessel type enrich the current public model.
+  Callsign and destination are decoded but await an intentional API contract.
+- **Provider hardening:** Authenticated providers, TLS configuration,
+  exponential backoff with jitter, and high-volume soak testing are deferred.
+- **Coverage claims:** Real Puget Sound coverage and receiver range have not
+  been verified. Fixture and simulator results are not evidence of coverage.
+- **Historical persistence:** Expiry hides stale live state but does not write
+  or delete history. Database-backed retention remains a later milestone.
