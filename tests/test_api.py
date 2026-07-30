@@ -26,6 +26,17 @@ def test_health() -> None:
     assert response.json() == {"status": "ok"}
 
 
+def test_ingestion_health() -> None:
+    response = client.get("/health/ingestion")
+
+    assert response.status_code == 200
+    ingestion = response.json()["ingestion"]
+    assert ingestion["configured_source"] == "fixture"
+    assert ingestion["tracked_vessels"] == 5
+    assert "accepted_observations" in ingestion
+    assert "rejected_observations" in ingestion
+
+
 def test_vessels_returns_all_fixtures() -> None:
     response = client.get("/api/v1/vessels")
 
