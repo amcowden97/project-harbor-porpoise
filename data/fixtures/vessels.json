@@ -1,0 +1,53 @@
+[
+  {
+    "mmsi": "367123456",
+    "name": "WASHINGTON FERRY",
+    "latitude": 47.5812,
+    "longitude": -122.6248,
+    "speed_knots": 12.4,
+    "course_degrees": 180,
+    "vessel_type": "passenger",
+    "observed_at": "2026-07-30T16:00:00Z"
+  },
+  {
+    "mmsi": "367234567",
+    "name": "PUGET SOUND TRADER",
+    "latitude": 47.556,
+    "longitude": -122.672,
+    "speed_knots": 8.7,
+    "course_degrees": 42,
+    "vessel_type": "cargo",
+    "observed_at": "2026-07-30T16:01:00Z"
+  },
+  {
+    "mmsi": "367345678",
+    "name": "SINCLAIR TUG",
+    "latitude": 47.5495,
+    "longitude": -122.636,
+    "speed_knots": 4.2,
+    "course_degrees": 275,
+    "vessel_type": "tug",
+    "observed_at": "2026-07-30T16:02:00Z"
+  },
+  {
+    "mmsi": "367456789",
+    "name": "KITSAP CATCH",
+    "latitude": 47.601,
+    "longitude": -122.701,
+    "speed_knots": 6.1,
+    "course_degrees": 135,
+    "vessel_type": "fishing",
+    "observed_at": "2026-07-30T16:03:00Z"
+  },
+  {
+    "mmsi": "367567890",
+    "name": "SALISH BREEZE",
+    "latitude": 47.573,
+    "longitude": -122.653,
+    "speed_knots": 5.5,
+    "course_degrees": 315,
+    "vessel_type": "sailing",
+    "observed_at": "2026-07-30T16:04:00Z"
+  }
+]
+

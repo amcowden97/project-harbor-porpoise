@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#07151f">
+    <title>Harbor Porpoise — Bremerton Vessel Map</title>
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+    <link rel="stylesheet" href="/static/css/map.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Harbor Porpoise home">
+        <span class="brand-mark" aria-hidden="true">HP</span>
+        <span><strong>Harbor Porpoise</strong><small>Bremerton vessel watch</small></span>
+      </a>
+      <dl class="stats" aria-label="Vessel statistics">
+        <div><dt>Ships online</dt><dd id="ships-online">—</dd></div>
+        <div><dt>Cargo</dt><dd id="cargo-count">—</dd></div>
+        <div><dt>Passenger</dt><dd id="passenger-count">—</dd></div>
+        <div><dt>Fishing</dt><dd id="fishing-count">—</dd></div>
+      </dl>
+    </header>
+
+    <main>
+      <div id="map" aria-label="Live vessel map centered on Bremerton"></div>
+      <div id="map-status" class="map-status" role="status">Locating vessels…</div>
+      <aside class="vessel-panel" aria-live="polite" aria-label="Selected vessel">
+        <button id="panel-close" class="panel-close" type="button" aria-label="Close vessel details">×</button>
+        <div id="panel-empty" class="panel-empty">
+          <span aria-hidden="true">⌁</span>
+          <p>Select a vessel to inspect its latest position.</p>
+        </div>
+        <div id="panel-details" class="panel-details" hidden>
+          <p id="panel-category" class="eyebrow"></p>
+          <h1 id="panel-name"></h1>
+          <p id="panel-type" class="vessel-type"></p>
+          <dl>
+            <div><dt>Speed</dt><dd id="panel-speed"></dd></div>
+            <div><dt>Heading</dt><dd id="panel-heading"></dd></div>
+            <div><dt>Last seen</dt><dd id="panel-seen"></dd></div>
+          </dl>
+        </div>
+      </aside>
+      <section class="legend" aria-label="Vessel marker legend">
+        <span><i class="cargo">◆</i>Cargo</span>
+        <span><i class="passenger">●</i>Passenger</span>
+        <span><i class="recreational">▲</i>Recreational</span>
+        <span><i class="fishing">■</i>Fishing</span>
+        <span><i class="tug">⬟</i>Tugboat</span>
+      </section>
+    </main>
+
+    <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+    <script src="/static/js/map.js" defer></script>
+  </body>
+</html>

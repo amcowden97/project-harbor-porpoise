@@ -1,0 +1,42 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+client = TestClient(app)
+
+
+def test_homepage() -> None:
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "Harbor Porpoise" in response.text
+    assert 'id="map"' in response.text
+
+
+def test_map_assets_are_served() -> None:
+    assert client.get("/static/css/map.css").status_code == 200
+    assert client.get("/static/js/map.js").status_code == 200
+
+
+def test_health() -> None:
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_vessels_returns_all_fixtures() -> None:
+    response = client.get("/api/v1/vessels")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload["vessels"]) == 5
+    assert {vessel["vessel_type"] for vessel in payload["vessels"]} == {
+        "cargo",
+        "fishing",
+        "passenger",
+        "sailing",
+        "tug",
+    }
+    assert all(len(vessel["mmsi"]) == 9 for vessel in payload["vessels"])
