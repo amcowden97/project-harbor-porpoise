@@ -18,12 +18,24 @@ const elements = {
   speed: document.querySelector("#panel-speed"), heading: document.querySelector("#panel-heading"),
   seen: document.querySelector("#panel-seen"),
 };
-const map = new maplibregl.Map({
-  container: "map", center: [BREMERTON.longitude, BREMERTON.latitude], zoom: BREMERTON.zoom,
-  style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json", attributionControl: false,
-});
-map.addControl(new maplibregl.NavigationControl({ showCompass: true }), "top-right");
-map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
+let map = null;
+let basemapUnavailable = false;
+
+if (typeof maplibregl === "undefined") {
+  basemapUnavailable = true;
+} else {
+  map = new maplibregl.Map({
+    container: "map", center: [BREMERTON.longitude, BREMERTON.latitude], zoom: BREMERTON.zoom,
+    style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json", attributionControl: false,
+  });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: true }), "top-right");
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
+  map.on("error", () => {
+    basemapUnavailable = true;
+    elements.status.textContent = "The basemap is unavailable. Vessel counts remain available.";
+    elements.status.hidden = false;
+  });
+}
 
 function typeMeta(type) {
   return TYPE_META[String(type).toLowerCase()] ?? { category: "recreational", symbol: "▲", label: String(type) };
@@ -60,6 +72,7 @@ function updateStats(vessels) {
   document.querySelector("#fishing-count").textContent = counts.fishing ?? 0;
 }
 function addVesselMarker(vessel) {
+  if (!map) return;
   const meta = typeMeta(vessel.vessel_type);
   const marker = document.createElement("button");
   marker.type = "button"; marker.className = `vessel-marker ${meta.category}`;
@@ -69,16 +82,32 @@ function addVesselMarker(vessel) {
   new maplibregl.Marker({ element: marker, anchor: "center" })
     .setLngLat([vessel.longitude, vessel.latitude]).addTo(map);
 }
+function isValidVessel(vessel) {
+  return vessel !== null && typeof vessel === "object"
+    && typeof vessel.mmsi === "string" && typeof vessel.name === "string"
+    && Number.isFinite(vessel.latitude) && Number.isFinite(vessel.longitude)
+    && Number.isFinite(vessel.speed_knots) && Number.isFinite(vessel.course_degrees)
+    && typeof vessel.vessel_type === "string"
+    && typeof vessel.observed_at === "string" && !Number.isNaN(Date.parse(vessel.observed_at));
+}
 async function loadVessels() {
   try {
     const response = await fetch("/api/v1/vessels", { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error(`Vessel API returned ${response.status}`);
     const payload = await response.json();
     if (!Array.isArray(payload.vessels)) throw new Error("Vessel API returned an invalid payload");
+    if (!payload.vessels.every(isValidVessel)) throw new Error("Vessel API returned a malformed vessel");
     payload.vessels.forEach(addVesselMarker); updateStats(payload.vessels); elements.status.hidden = true;
+    if (payload.vessels.length === 0) {
+      elements.empty.querySelector("p").textContent = "No vessels are currently online.";
+    }
+    if (basemapUnavailable) {
+      elements.status.textContent = "The basemap is unavailable. Vessel counts remain available.";
+      elements.status.hidden = false;
+    }
   } catch (error) {
     console.error(error); elements.status.textContent = "Vessel positions are temporarily unavailable.";
   }
 }
 document.querySelector("#panel-close").addEventListener("click", closePanel);
-map.on("load", loadVessels);
+loadVessels();

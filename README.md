@@ -17,6 +17,18 @@ Open <http://localhost:8000>. Health status is available at
 <http://localhost:8000/health>, and fixture vessels at
 <http://localhost:8000/api/v1/vessels>.
 
+## Dashboard network requirements
+
+The current dashboard requires browser internet access. MapLibre GL JS 5.6.1
+JavaScript and CSS are loaded from the public unpkg CDN, and the dark basemap
+style and tiles are loaded from CARTO's online basemap service. The vessel API
+and application server remain local.
+
+Offline MapLibre assets and offline or self-hosted tiles are deferred future
+work. Roadmap:
+
+- Vendor MapLibre assets locally and design an offline-compatible basemap strategy.
+
 ## Local development
 
 Python 3.11 or newer is required.
@@ -33,4 +45,3 @@ Run the checks:
 python -m pytest
 python -m ruff check .
 ```
-

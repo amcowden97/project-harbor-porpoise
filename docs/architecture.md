@@ -2,9 +2,14 @@
 
 ## Frontend
 
-Sprint 1 exposes a minimal JSON homepage at `/`. A future browser dashboard can
-be developed independently against `/api/v1`. No map framework or frontend
-build chain is selected by the foundation team.
+FastAPI serves a static MapLibre dashboard at `/`. The frontend reads vessel
+data only from `GET /api/v1/vessels`; it has no knowledge of fixture paths,
+ingestion adapters, replay data, database tables, or repository implementations.
+
+MapLibre GL JS 5.6.1 JavaScript and CSS currently load from the public unpkg
+CDN. The dark basemap style and its tiles load from CARTO's online service, so
+the dashboard requires browser internet access. Vendoring MapLibre and choosing
+offline or self-hosted tiles are explicitly deferred.
 
 ## Backend
 
@@ -53,4 +58,3 @@ clients remain separate future concerns.
 - Ruff reports no lint violations.
 - GitHub Actions runs the same checks on supported Python versions.
 - Setup and operation are documented for Windows and Linux.
-

@@ -1,3 +1,5 @@
+import re
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -17,6 +19,22 @@ def test_homepage() -> None:
 def test_map_assets_are_served() -> None:
     assert client.get("/static/css/map.css").status_code == 200
     assert client.get("/static/js/map.js").status_code == 200
+
+
+def test_maplibre_assets_use_one_explicit_version() -> None:
+    homepage = client.get("/").text
+    versions = re.findall(r"maplibre-gl@([^/]+)/dist/maplibre-gl\.(?:css|js)", homepage)
+
+    assert versions == ["5.6.1", "5.6.1"]
+    assert "latest" not in homepage
+
+
+def test_frontend_reads_vessels_only_from_versioned_api() -> None:
+    javascript = client.get("/static/js/map.js").text
+
+    assert 'fetch("/api/v1/vessels"' in javascript
+    assert "fixtures" not in javascript
+    assert "repository" not in javascript
 
 
 def test_health() -> None:
