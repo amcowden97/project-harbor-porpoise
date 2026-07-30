@@ -1,6 +1,7 @@
 "use strict";
 
 const BREMERTON = { latitude: 47.565, longitude: -122.626, zoom: 10 };
+const SHOW_COORDINATE_DEBUG = new URLSearchParams(window.location.search).get("debug") === "coordinates";
 const TYPE_META = {
   cargo: { category: "cargo", symbol: "◆", label: "Cargo" },
   passenger: { category: "passenger", symbol: "●", label: "Passenger" },
@@ -21,6 +22,7 @@ const elements = {
 let map = null;
 let basemapUnavailable = false;
 const vesselMarkers = new Map();
+const coordinateDebugMarkers = new Map();
 
 if (typeof maplibregl === "undefined") {
   basemapUnavailable = true;
@@ -77,6 +79,7 @@ function addVesselMarker(vessel) {
   const existingMarker = vesselMarkers.get(vessel.mmsi);
   if (existingMarker) {
     existingMarker.setLngLat([vessel.longitude, vessel.latitude]);
+    coordinateDebugMarkers.get(vessel.mmsi)?.setLngLat([vessel.longitude, vessel.latitude]);
     return;
   }
   const meta = typeMeta(vessel.vessel_type);
@@ -88,6 +91,14 @@ function addVesselMarker(vessel) {
   const mapMarker = new maplibregl.Marker({ element: marker, anchor: "center" })
     .setLngLat([vessel.longitude, vessel.latitude]).addTo(map);
   vesselMarkers.set(vessel.mmsi, mapMarker);
+  if (SHOW_COORDINATE_DEBUG) {
+    const point = document.createElement("span");
+    point.className = "coordinate-debug-point";
+    point.title = `${vessel.latitude}, ${vessel.longitude}`;
+    const debugMarker = new maplibregl.Marker({ element: point, anchor: "center" })
+      .setLngLat([vessel.longitude, vessel.latitude]).addTo(map);
+    coordinateDebugMarkers.set(vessel.mmsi, debugMarker);
+  }
 }
 function isValidVessel(vessel) {
   return vessel !== null && typeof vessel === "object"
@@ -109,6 +120,8 @@ async function loadVessels() {
       if (!activeMmsis.has(mmsi)) {
         marker.remove();
         vesselMarkers.delete(mmsi);
+        coordinateDebugMarkers.get(mmsi)?.remove();
+        coordinateDebugMarkers.delete(mmsi);
       }
     });
     payload.vessels.forEach(addVesselMarker); updateStats(payload.vessels); elements.status.hidden = true;
