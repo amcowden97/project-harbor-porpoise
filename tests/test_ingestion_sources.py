@@ -10,6 +10,11 @@ from app.ingestion.fixture import FixtureVesselSource
 from app.ingestion.normalization import NormalizationError, normalize_vessel
 from app.ingestion.replay import ReplayVesselSource
 
+PUGET_SOUND_BOUNDS = {
+    "latitude": (47.53, 47.63),
+    "longitude": (-122.70, -122.58),
+}
+
 
 def vessel_record(observed_at: str, **overrides: object) -> dict[str, object]:
     record: dict[str, object] = {
@@ -50,6 +55,34 @@ def test_fixture_source_loads_existing_five_vessels() -> None:
 
     assert source.name == "fixture"
     assert len(vessels) == 5
+
+
+def test_fixture_coordinates_stay_within_puget_sound_bounds() -> None:
+    vessels = collect(FixtureVesselSource(Path("data/fixtures/vessels.json")))
+
+    assert all(
+        PUGET_SOUND_BOUNDS["latitude"][0]
+        <= vessel.latitude
+        <= PUGET_SOUND_BOUNDS["latitude"][1]
+        and PUGET_SOUND_BOUNDS["longitude"][0]
+        <= vessel.longitude
+        <= PUGET_SOUND_BOUNDS["longitude"][1]
+        for vessel in vessels
+    )
+
+
+def test_replay_coordinates_stay_within_puget_sound_bounds() -> None:
+    vessels = collect(ReplayVesselSource(Path("data/fixtures/ais_replay.jsonl"), immediate=True))
+
+    assert all(
+        PUGET_SOUND_BOUNDS["latitude"][0]
+        <= vessel.latitude
+        <= PUGET_SOUND_BOUNDS["latitude"][1]
+        and PUGET_SOUND_BOUNDS["longitude"][0]
+        <= vessel.longitude
+        <= PUGET_SOUND_BOUNDS["longitude"][1]
+        for vessel in vessels
+    )
 
 
 def test_fixture_source_reports_missing_file(tmp_path: Path) -> None:

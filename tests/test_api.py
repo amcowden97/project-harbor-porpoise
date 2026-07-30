@@ -44,6 +44,17 @@ def test_frontend_reads_vessels_only_from_versioned_api() -> None:
     assert "repository" not in javascript
 
 
+def test_coordinate_debug_markers_share_the_vessel_anchor() -> None:
+    javascript = client.get("/static/js/map.js").text
+    stylesheet = client.get("/static/css/map.css").text
+
+    assert 'new maplibregl.Marker({ element: marker, anchor: "center" })' in javascript
+    assert 'new maplibregl.Marker({ element: point, anchor: "center" })' in javascript
+    assert 'get("debug") === "coordinates"' in javascript
+    assert ".coordinate-debug-point" in stylesheet
+    assert ".vessel-marker.cargo span { transform:" not in stylesheet
+
+
 def test_health() -> None:
     response = client.get("/health")
 

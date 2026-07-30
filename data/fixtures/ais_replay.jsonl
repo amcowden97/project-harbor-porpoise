@@ -1,6 +1,6 @@
-{"mmsi":"367123456","name":" Washington Ferry ","lat":47.5812,"lon":-122.6248,"sog":12.4,"cog":180,"heading":181,"vessel_type":"Passenger","timestamp":"2026-07-30T16:00:00Z"}
-{"mmsi":"367345678","name":"Sinclair Tug","lat":47.5495,"lon":-122.636,"sog":4.2,"cog":275,"heading":274,"vessel_type":"Tug","timestamp":"2026-07-30T16:00:20Z"}
-{"mmsi":"367123456","name":"Washington Ferry","lat":47.5748,"lon":-122.6245,"sog":12.2,"cog":181,"heading":182,"vessel_type":"Passenger","timestamp":"2026-07-30T16:00:40Z"}
-{"mmsi":"367234567","name":"Puget Sound Trader","lat":47.556,"lon":-122.672,"sog":8.7,"cog":42,"heading":43,"vessel_type":"Cargo","timestamp":"2026-07-30T16:01:00Z"}
-{"mmsi":"367345678","name":"Sinclair Tug","lat":47.5497,"lon":-122.642,"sog":4.4,"cog":276,"heading":276,"vessel_type":"Tug","timestamp":"2026-07-30T16:01:20Z"}
-{"mmsi":"367123456","name":"Washington Ferry","lat":47.5684,"lon":-122.6241,"sog":11.9,"cog":182,"heading":182,"vessel_type":"Passenger","timestamp":"2026-07-30T16:01:40Z"}
+{"mmsi":"367123456","name":" Washington Ferry ","lat":47.561,"lon":-122.618,"sog":12.4,"cog":110,"heading":111,"vessel_type":"Passenger","timestamp":"2026-07-30T16:00:00Z"}
+{"mmsi":"367345678","name":"Sinclair Tug","lat":47.552,"lon":-122.638,"sog":4.2,"cog":275,"heading":274,"vessel_type":"Tug","timestamp":"2026-07-30T16:00:20Z"}
+{"mmsi":"367123456","name":"Washington Ferry","lat":47.5595,"lon":-122.613,"sog":12.2,"cog":110,"heading":111,"vessel_type":"Passenger","timestamp":"2026-07-30T16:00:40Z"}
+{"mmsi":"367234567","name":"Puget Sound Trader","lat":47.55,"lon":-122.658,"sog":8.7,"cog":42,"heading":43,"vessel_type":"Cargo","timestamp":"2026-07-30T16:01:00Z"}
+{"mmsi":"367345678","name":"Sinclair Tug","lat":47.552,"lon":-122.644,"sog":4.4,"cog":276,"heading":276,"vessel_type":"Tug","timestamp":"2026-07-30T16:01:20Z"}
+{"mmsi":"367123456","name":"Washington Ferry","lat":47.558,"lon":-122.608,"sog":11.9,"cog":110,"heading":111,"vessel_type":"Passenger","timestamp":"2026-07-30T16:01:40Z"}
