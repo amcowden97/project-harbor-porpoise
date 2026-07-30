@@ -32,7 +32,7 @@ if (typeof maplibregl === "undefined") {
   map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
   map.on("error", () => {
     basemapUnavailable = true;
-    elements.status.textContent = "The basemap is unavailable. Vessel data may still be inspected.";
+    elements.status.textContent = "The basemap is unavailable. Vessel counts remain available.";
     elements.status.hidden = false;
   });
 }
@@ -102,7 +102,7 @@ async function loadVessels() {
       elements.empty.querySelector("p").textContent = "No vessels are currently online.";
     }
     if (basemapUnavailable) {
-      elements.status.textContent = "The basemap is unavailable. Vessel data may still be inspected.";
+      elements.status.textContent = "The basemap is unavailable. Vessel counts remain available.";
       elements.status.hidden = false;
     }
   } catch (error) {
