@@ -30,3 +30,8 @@ class VesselSource(ABC):
     async def stream(self) -> AsyncIterator[Vessel]:
         """Yield normalized vessel observations."""
         raise NotImplementedError
+
+    async def close(self) -> None:
+        """Release source resources during application shutdown."""
+
+        return None
