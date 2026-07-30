@@ -9,3 +9,18 @@ fixture_file = "data/fixtures/vessels.json"
 replay_file = "data/fixtures/ais_replay.jsonl"
 replay_speed = 1.0
 replay_loop = true
+vessel_expiry_seconds = 900
+reconnect_seconds = 10
+
+[ingestion.live]
+provider = "tcp"
+host = "127.0.0.1"
+port = 10110
+max_line_bytes = 1024
+
+[ingestion.region]
+enabled = false
+min_latitude = 46.8
+max_latitude = 49.1
+min_longitude = -124.0
+max_longitude = -121.5
