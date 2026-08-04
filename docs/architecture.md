@@ -5,6 +5,14 @@
 FastAPI serves a static MapLibre dashboard at `/`. The frontend reads vessel
 data only from `GET /api/v1/vessels`; it has no knowledge of fixture paths,
 ingestion adapters, replay data, database tables, or repository implementations.
+Its initial viewport comes from `GET /api/v1/map-config`, allowing another
+deployment to select a different region without editing browser code.
+
+The browser code is split by responsibility: `vessel-data.js` owns API loading
+and polling, `map.js` owns MapLibre and marker lifecycle, `vessel-panel.js` owns
+selection details and statistics, and `dashboard.js` coordinates them. The
+disabled toolbar reserves stable layout space for future search, filters,
+layers, and replay controls; those capabilities are not implemented here.
 
 MapLibre GL JS 5.6.1 JavaScript and CSS currently load from the public unpkg
 CDN. The dark basemap style and its tiles load from CARTO's online service, so
