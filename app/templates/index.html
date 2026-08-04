@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#07151f">
-    <title>Harbor Porpoise — Bremerton Vessel Map</title>
+    <title>Harbor Porpoise — Puget Sound Vessel Map</title>
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
     <link rel="stylesheet" href="/static/css/map.css">
@@ -13,7 +13,7 @@
     <header class="topbar">
       <a class="brand" href="/" aria-label="Harbor Porpoise home">
         <span class="brand-mark" aria-hidden="true">HP</span>
-        <span><strong>Harbor Porpoise</strong><small>Bremerton vessel watch</small></span>
+        <span><strong id="station-name">Harbor Porpoise</strong><small>Puget Sound vessel watch</small></span>
       </a>
       <dl class="stats" aria-label="Vessel statistics">
         <div><dt>Ships online</dt><dd id="ships-online">—</dd></div>
@@ -24,8 +24,16 @@
     </header>
 
     <main>
-      <div id="map" aria-label="Live vessel map centered on Bremerton"></div>
+      <div id="map" aria-label="Interactive vessel map centered on Puget Sound"></div>
       <div id="map-status" class="map-status" role="status">Locating vessels…</div>
+
+      <nav class="app-tools" aria-label="Planned dashboard tools">
+        <button type="button" disabled title="Vessel search is planned for a future sprint">Search</button>
+        <button type="button" disabled title="Vessel filters are planned for a future sprint">Filters</button>
+        <button type="button" disabled title="Additional map layers are planned for a future sprint">Layers</button>
+        <button type="button" disabled title="Replay controls are planned for a future sprint">Replay</button>
+      </nav>
+
       <aside class="vessel-panel" aria-live="polite" aria-label="Selected vessel">
         <button id="panel-close" class="panel-close" type="button" aria-label="Close vessel details">×</button>
         <div id="panel-empty" class="panel-empty">
@@ -37,12 +45,15 @@
           <h1 id="panel-name"></h1>
           <p id="panel-type" class="vessel-type"></p>
           <dl>
+            <div><dt>MMSI</dt><dd id="panel-mmsi"></dd></div>
+            <div><dt>Position</dt><dd id="panel-position"></dd></div>
             <div><dt>Speed</dt><dd id="panel-speed"></dd></div>
-            <div><dt>Heading</dt><dd id="panel-heading"></dd></div>
-            <div><dt>Last seen</dt><dd id="panel-seen"></dd></div>
+            <div><dt>Course</dt><dd id="panel-course"></dd></div>
+            <div class="wide"><dt>Timestamp</dt><dd id="panel-timestamp"></dd></div>
           </dl>
         </div>
       </aside>
+
       <section class="legend" aria-label="Vessel marker legend">
         <span><i class="cargo">◆</i>Cargo</span>
         <span><i class="passenger">●</i>Passenger</span>
@@ -53,6 +64,6 @@
     </main>
 
     <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
-    <script src="/static/js/map.js" defer></script>
+    <script type="module" src="/static/js/dashboard.js"></script>
   </body>
 </html>
