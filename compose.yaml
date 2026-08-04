@@ -4,5 +4,28 @@ services:
       context: .
     ports:
       - "8000:8000"
+    environment:
+      HARBOR_PORPOISE_DATABASE_URL: sqlite:////var/lib/harbor-porpoise/harbor.db
+      HARBOR_PORPOISE_INGESTION_SOURCE: recorded
+      HARBOR_PORPOISE_INGESTION_ENABLED: "false"
+    volumes:
+      - vessel-data:/var/lib/harbor-porpoise
+    depends_on:
+      ingestion:
+        condition: service_completed_successfully
     restart: unless-stopped
 
+  ingestion:
+    build:
+      context: .
+    command: ["python", "-m", "app.ingestion.service"]
+    environment:
+      HARBOR_PORPOISE_DATABASE_URL: sqlite:////var/lib/harbor-porpoise/harbor.db
+      HARBOR_PORPOISE_INGESTION_SOURCE: recorded
+      HARBOR_PORPOISE_RECORDED_FILE: data/recorded/ais_capture.jsonl
+    volumes:
+      - vessel-data:/var/lib/harbor-porpoise
+    restart: "no"
+
+volumes:
+  vessel-data:

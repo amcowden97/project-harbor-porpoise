@@ -1,5 +1,35 @@
 station_name = "Harbor Porpoise"
-latitude = 47.565
-longitude = -122.626
+latitude = 47.60
+longitude = -122.50
+map_zoom = 9.5
 default_radius_miles = 50
 
+[ingestion]
+source = "fixture"
+enabled = true
+fixture_file = "data/fixtures/vessels.json"
+recorded_file = "data/recorded/ais_capture.jsonl"
+replay_file = "data/fixtures/ais_replay.jsonl"
+replay_speed = 1.0
+replay_loop = true
+vessel_expiry_seconds = 900
+reconnect_seconds = 10
+
+[ingestion.live]
+provider = "tcp"
+host = "127.0.0.1"
+port = 10110
+max_line_bytes = 1024
+
+[ingestion.region]
+enabled = false
+min_latitude = 46.8
+max_latitude = 49.1
+min_longitude = -124.0
+max_longitude = -121.5
+
+[database]
+url = "sqlite:///data/harbor_porpoise.db"
+
+[logging]
+level = "INFO"

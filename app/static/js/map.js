@@ -1,6 +1,5 @@
 "use strict";
 
-const BREMERTON = { latitude: 47.565, longitude: -122.626, zoom: 10 };
 const TYPE_META = {
   cargo: { category: "cargo", symbol: "◆", label: "Cargo" },
   passenger: { category: "passenger", symbol: "●", label: "Passenger" },
@@ -11,74 +10,88 @@ const TYPE_META = {
   tug: { category: "tug", symbol: "⬟", label: "Tugboat" },
   tugboat: { category: "tug", symbol: "⬟", label: "Tugboat" },
 };
-const elements = {
-  status: document.querySelector("#map-status"), empty: document.querySelector("#panel-empty"),
-  details: document.querySelector("#panel-details"), name: document.querySelector("#panel-name"),
-  type: document.querySelector("#panel-type"), category: document.querySelector("#panel-category"),
-  speed: document.querySelector("#panel-speed"), heading: document.querySelector("#panel-heading"),
-  seen: document.querySelector("#panel-seen"),
-};
-const map = new maplibregl.Map({
-  container: "map", center: [BREMERTON.longitude, BREMERTON.latitude], zoom: BREMERTON.zoom,
-  style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json", attributionControl: false,
-});
-map.addControl(new maplibregl.NavigationControl({ showCompass: true }), "top-right");
-map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
 
-function typeMeta(type) {
-  return TYPE_META[String(type).toLowerCase()] ?? { category: "recreational", symbol: "▲", label: String(type) };
+export function vesselTypeMeta(type) {
+  return TYPE_META[String(type).toLowerCase()] ?? {
+    category: "recreational",
+    symbol: "▲",
+    label: String(type),
+  };
 }
-function relativeTime(timestamp) {
-  const seconds = Math.max(0, Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000));
-  if (seconds < 60) return "just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hr ago`;
-  const days = Math.floor(hours / 24);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
-}
-function showVessel(vessel) {
-  const meta = typeMeta(vessel.vessel_type);
-  elements.empty.hidden = true; elements.details.hidden = false;
-  elements.category.textContent = `${meta.label} vessel · MMSI ${vessel.mmsi}`;
-  elements.name.textContent = vessel.name; elements.type.textContent = meta.label;
-  elements.speed.textContent = `${vessel.speed_knots.toFixed(1)} knots`;
-  elements.heading.textContent = `${Math.round(vessel.course_degrees)}°`;
-  elements.seen.textContent = relativeTime(vessel.observed_at);
-}
-function closePanel() { elements.details.hidden = true; elements.empty.hidden = false; }
-function updateStats(vessels) {
-  const counts = vessels.reduce((summary, vessel) => {
-    const category = typeMeta(vessel.vessel_type).category;
-    summary[category] = (summary[category] ?? 0) + 1;
-    return summary;
-  }, {});
-  document.querySelector("#ships-online").textContent = vessels.length;
-  document.querySelector("#cargo-count").textContent = counts.cargo ?? 0;
-  document.querySelector("#passenger-count").textContent = counts.passenger ?? 0;
-  document.querySelector("#fishing-count").textContent = counts.fishing ?? 0;
-}
-function addVesselMarker(vessel) {
-  const meta = typeMeta(vessel.vessel_type);
-  const marker = document.createElement("button");
-  marker.type = "button"; marker.className = `vessel-marker ${meta.category}`;
-  marker.setAttribute("aria-label", `${vessel.name}, ${meta.label}`);
-  const symbol = document.createElement("span"); symbol.textContent = meta.symbol; marker.append(symbol);
-  marker.addEventListener("click", () => showVessel(vessel));
-  new maplibregl.Marker({ element: marker, anchor: "center" })
-    .setLngLat([vessel.longitude, vessel.latitude]).addTo(map);
-}
-async function loadVessels() {
-  try {
-    const response = await fetch("/api/v1/vessels", { headers: { Accept: "application/json" } });
-    if (!response.ok) throw new Error(`Vessel API returned ${response.status}`);
-    const payload = await response.json();
-    if (!Array.isArray(payload.vessels)) throw new Error("Vessel API returned an invalid payload");
-    payload.vessels.forEach(addVesselMarker); updateStats(payload.vessels); elements.status.hidden = true;
-  } catch (error) {
-    console.error(error); elements.status.textContent = "Vessel positions are temporarily unavailable.";
+
+export class VesselMap {
+  constructor(config, { onBasemapError } = {}) {
+    this.markers = new Map();
+    this.debugMarkers = new Map();
+    this.showCoordinateDebug = new URLSearchParams(window.location.search).get("debug") === "coordinates";
+
+    if (!window.maplibregl) {
+      this.map = null;
+      onBasemapError?.();
+      return;
+    }
+
+    this.map = new window.maplibregl.Map({
+      container: "map",
+      center: [config.longitude, config.latitude],
+      zoom: config.zoom,
+      style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+      attributionControl: false,
+    });
+    this.map.addControl(new window.maplibregl.NavigationControl({ showCompass: true }), "top-right");
+    this.map.addControl(new window.maplibregl.AttributionControl({ compact: true }), "bottom-left");
+    this.map.on("error", () => onBasemapError?.());
+  }
+
+  sync(vessels, onSelect) {
+    if (!this.map) return;
+    const activeMmsis = new Set(vessels.map((vessel) => vessel.mmsi));
+    this.markers.forEach((entry, mmsi) => {
+      if (!activeMmsis.has(mmsi)) this.remove(mmsi);
+    });
+    vessels.forEach((vessel) => this.upsert(vessel, onSelect));
+  }
+
+  upsert(vessel, onSelect) {
+    const position = [vessel.longitude, vessel.latitude];
+    const existing = this.markers.get(vessel.mmsi);
+    if (existing) {
+      existing.marker.setLngLat(position);
+      existing.button.onclick = () => onSelect(vessel);
+      this.debugMarkers.get(vessel.mmsi)?.setLngLat(position);
+      return;
+    }
+
+    const meta = vesselTypeMeta(vessel.vessel_type);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `vessel-marker ${meta.category}`;
+    button.setAttribute("aria-label", `${vessel.name}, ${meta.label}`);
+    const symbol = document.createElement("span");
+    symbol.textContent = meta.symbol;
+    button.append(symbol);
+    button.onclick = () => onSelect(vessel);
+
+    const marker = new window.maplibregl.Marker({ element: button, anchor: "center" })
+      .setLngLat(position)
+      .addTo(this.map);
+    this.markers.set(vessel.mmsi, { marker, button });
+
+    if (this.showCoordinateDebug) {
+      const point = document.createElement("span");
+      point.className = "coordinate-debug-point";
+      point.title = `${vessel.latitude}, ${vessel.longitude}`;
+      const debugMarker = new window.maplibregl.Marker({ element: point, anchor: "center" })
+        .setLngLat(position)
+        .addTo(this.map);
+      this.debugMarkers.set(vessel.mmsi, debugMarker);
+    }
+  }
+
+  remove(mmsi) {
+    this.markers.get(mmsi)?.marker.remove();
+    this.markers.delete(mmsi);
+    this.debugMarkers.get(mmsi)?.remove();
+    this.debugMarkers.delete(mmsi);
   }
 }
-document.querySelector("#panel-close").addEventListener("click", closePanel);
-map.on("load", loadVessels);

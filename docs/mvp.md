@@ -1,5 +1,9 @@
 # Harbor Porpoise MVP
 
+> [!NOTE]
+> This is the original foundation scope and is retained as a historical design
+> record. For current status, see the [roadmap](roadmap.md).
+
 ## Goal
 
 The MVP provides a dependable local foundation for a maritime dashboard
@@ -23,10 +27,12 @@ authentication, notifications, or mobile support. Those capabilities belong
 to later product work and must build against the versioned API and canonical
 vessel model.
 
+Several items originally deferred here are now present in the prototype. The
+[README](../README.md) is the authoritative capability summary.
+
 ## Acceptance criteria
 
 From a clean clone, `docker compose up --build` starts the service on port
 8000. `/health` responds with `{"status":"ok"}`, `/api/v1/vessels` returns
 five schema-valid fixture vessels, and the pytest and Ruff checks pass on
 Windows and Linux.
-

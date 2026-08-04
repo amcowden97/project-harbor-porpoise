@@ -2,9 +2,22 @@
 
 ## Frontend
 
-Sprint 1 exposes a minimal JSON homepage at `/`. A future browser dashboard can
-be developed independently against `/api/v1`. No map framework or frontend
-build chain is selected by the foundation team.
+FastAPI serves a static MapLibre dashboard at `/`. The frontend reads vessel
+data only from `GET /api/v1/vessels`; it has no knowledge of fixture paths,
+ingestion adapters, replay data, database tables, or repository implementations.
+Its initial viewport comes from `GET /api/v1/map-config`, allowing another
+deployment to select a different region without editing browser code.
+
+The browser code is split by responsibility: `vessel-data.js` owns API loading
+and polling, `map.js` owns MapLibre and marker lifecycle, `vessel-panel.js` owns
+selection details and statistics, and `dashboard.js` coordinates them. The
+disabled toolbar reserves stable layout space for future search, filters,
+layers, and replay controls; those capabilities are not implemented here.
+
+MapLibre GL JS 5.6.1 JavaScript and CSS currently load from the public unpkg
+CDN. The dark basemap style and its tiles load from CARTO's online service, so
+the dashboard requires browser internet access. Vendoring MapLibre and choosing
+offline or self-hosted tiles are explicitly deferred.
 
 ## Backend
 
@@ -16,24 +29,53 @@ directory, which keeps Windows, Linux, local, and container behavior aligned.
 
 ## Database
 
-SQLAlchemy 2 is the selected persistence abstraction, but Sprint 1 deliberately
-does not create tables or a database connection. Future migrations belong in
-`migrations/`. Until persistence is introduced, the repository adapter reads
-validated records from `data/fixtures/vessels.json`.
+SQLAlchemy 2 maps the canonical vessel model to SQLite. The `vessels` table is
+keyed by MMSI and retains the newest accepted observation for each vessel. Every
+accepted update is also appended to `vessel_observations`. Composite indexes on
+`(observed_at, mmsi)` and `(mmsi, observed_at)` support chronological and
+latest-per-vessel snapshot queries without scanning the live table.
+API and ingestion containers share a named volume, so vessel state survives
+process and container restarts. The initial idempotent schema is documented in
+`migrations/001_create_vessels.sql`.
 
 ## Ingestion pipeline
 
-Future source adapters will fetch or receive source records, normalize them,
-validate them as `app.models.Vessel`, and then persist them. Every adapter must
-produce the canonical fields: MMSI, name, position, speed, course, vessel type,
-and observation time. The API reads canonical records and never exposes a
-source-specific payload.
+Fixture, recorded-file, replay, and live TCP sources normalize observations and
+validate them as `app.models.Vessel`. Raw NMEA transport is separate from AIS
+decoding and normalization. The persistent store rejects stale updates and
+keeps the latest observation for each MMSI. The API reads canonical database
+records and never exposes a source-specific payload.
 
 ```text
-source adapter -> normalize -> Vessel validation -> repository -> /api/v1
+provider/source -> AIS decode -> Vessel validation -> SQLite -> /api/v1
 ```
 
-No live AIS ingestion is part of this sprint.
+The recorded provider performs one pass with no pacing or looping. It and a
+future receiver use the same decoder, normalization, database, and REST API
+boundaries, so changing transports does not change downstream contracts.
+
+## Historical replay
+
+Replay is a read-only projection over `vessel_observations`. It never invokes a
+source, ingestion manager, decoder, or live-store update, so seeking and playback
+cannot modify live vessel state. A process-local controller advances a virtual UTC
+cursor from a monotonic clock. Pause, resume, seeking, and the supported 1x, 2x,
+5x, and 10x speeds only change that virtual clock.
+
+```text
+vessel_observations -> indexed snapshot query -> replay clock -> /api/v1/replay/vessels
+```
+
+- `GET /api/v1/replay` returns availability, recorded bounds, cursor, and speed.
+- `PATCH /api/v1/replay` accepts any of `paused`, `speed`, and `seek`.
+- `GET /api/v1/replay/vessels` returns the same `VesselCollection` envelope as
+  `GET /api/v1/vessels`, at the current cursor.
+
+For example, start at five-times speed by sending
+`{"seek":"2026-07-30T16:00:00Z","speed":5,"paused":false}` to the PATCH endpoint.
+The Dashboard can switch modes by changing only its vessel URL; rendering and the
+canonical model remain unchanged. The observation table is also an extension point
+for future session metadata and time-aligned overlays.
 
 ## Future plugins
 
@@ -54,3 +96,5 @@ clients remain separate future concerns.
 - GitHub Actions runs the same checks on supported Python versions.
 - Setup and operation are documented for Windows and Linux.
 
+For milestone status and deliberately deferred work, continue to the
+[project roadmap](roadmap.md) and [known issues](known-issues.md).
