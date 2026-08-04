@@ -69,6 +69,7 @@ class Settings(BaseModel):
     station_name: str
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
+    map_zoom: float = Field(default=9.5, ge=0, le=22)
     default_radius_miles: float = Field(gt=0)
     ingestion: IngestionSettings = Field(default_factory=IngestionSettings)
 

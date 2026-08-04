@@ -12,7 +12,7 @@ from app.ingestion.fixture import FixtureVesselSource
 from app.ingestion.live import LiveAisSource
 from app.ingestion.manager import IngestionManager, create_source
 from app.ingestion.store import LatestVesselStore
-from app.models import VesselCollection
+from app.models import MapConfiguration, VesselCollection
 
 settings = get_settings()
 source = create_source(settings.ingestion)
@@ -73,3 +73,15 @@ def vessels() -> VesselCollection:
     """Return the latest known observation for each vessel."""
 
     return VesselCollection(vessels=vessel_store.list())
+
+
+@app.get("/api/v1/map-config", response_model=MapConfiguration)
+def map_configuration() -> MapConfiguration:
+    """Return display settings without coupling the UI to a specific region."""
+
+    return MapConfiguration(
+        station_name=settings.station_name,
+        latitude=settings.latitude,
+        longitude=settings.longitude,
+        zoom=settings.map_zoom,
+    )

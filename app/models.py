@@ -25,3 +25,11 @@ class VesselCollection(BaseModel):
 
     vessels: list[Vessel]
 
+
+class MapConfiguration(BaseModel):
+    """Public, source-neutral settings used to initialize the dashboard map."""
+
+    station_name: str
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    zoom: float = Field(ge=0, le=22)
