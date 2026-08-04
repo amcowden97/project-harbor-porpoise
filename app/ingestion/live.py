@@ -45,10 +45,12 @@ class LiveAisSource(VesselSource):
         self,
         provider: LiveAisProvider,
         *,
+        source_name: str = "live",
         region: RegionSettings | None = None,
         decoder: NmeaAisDecoder | None = None,
     ) -> None:
         self.provider = provider
+        self._source_name = source_name
         self.region = region or RegionSettings()
         self.decoder = decoder or NmeaAisDecoder()
         self._metadata: dict[str, AisStaticData] = {}
@@ -58,7 +60,7 @@ class LiveAisSource(VesselSource):
 
     @property
     def name(self) -> str:
-        return "live"
+        return self._source_name
 
     async def stream(self) -> AsyncIterator[Vessel]:
         async for raw in self.provider.messages():

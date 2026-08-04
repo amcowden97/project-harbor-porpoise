@@ -39,6 +39,7 @@ def test_recorded_source_uses_existing_ais_decoder() -> None:
     source = create_source(IngestionSettings(source="recorded"))
 
     assert isinstance(source, LiveAisSource)
+    assert source.name == "recorded"
     vessels = asyncio.run(collect_vessels(source))
     assert len(vessels) == 3
     assert {vessel.mmsi for vessel in vessels} == {

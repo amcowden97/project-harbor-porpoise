@@ -20,7 +20,14 @@ settings = get_settings()
 configure_logging(settings.logging.level)
 source = create_source(settings.ingestion)
 initial_vessels = source.load() if isinstance(source, FixtureVesselSource) else []
-vessel_store = DatabaseVesselStore(get_engine())
+vessel_store = DatabaseVesselStore(
+    get_engine(),
+    expiry_seconds=(
+        settings.ingestion.vessel_expiry_seconds
+        if settings.ingestion.source == "live"
+        else None
+    ),
+)
 for initial_vessel in initial_vessels:
     vessel_store.update(initial_vessel)
 ingestion_manager = IngestionManager(source, vessel_store)

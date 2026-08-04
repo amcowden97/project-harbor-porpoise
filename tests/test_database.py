@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import create_engine
@@ -40,4 +41,20 @@ def test_database_store_rejects_stale_observations(tmp_path: Path) -> None:
     assert store.update(observation("2026-07-30T16:01:00Z", latitude=48))
     assert not store.update(observation("2026-07-30T16:00:00Z", latitude=46))
     assert store.list()[0].latitude == 48
+
+
+def test_database_store_expires_live_state_across_instances(tmp_path: Path) -> None:
+    path = tmp_path / "vessels.db"
+    now = datetime(2026, 8, 4, 20, tzinfo=UTC)
+    first = DatabaseVesselStore(
+        create_engine(f"sqlite:///{path}"), expiry_seconds=60, clock=lambda: now
+    )
+    assert first.update(observation("2026-08-04T20:00:00Z"))
+
+    reopened = DatabaseVesselStore(
+        create_engine(f"sqlite:///{path}"),
+        expiry_seconds=60,
+        clock=lambda: now + timedelta(seconds=61),
+    )
+    assert reopened.list() == []
 

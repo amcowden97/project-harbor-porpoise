@@ -18,7 +18,15 @@ async def run() -> None:
     settings = get_settings()
     configure_logging(settings.logging.level)
     manager = IngestionManager(
-        create_source(settings.ingestion), DatabaseVesselStore(get_engine())
+        create_source(settings.ingestion),
+        DatabaseVesselStore(
+            get_engine(),
+            expiry_seconds=(
+                settings.ingestion.vessel_expiry_seconds
+                if settings.ingestion.source == "live"
+                else None
+            ),
+        ),
     )
     await manager.start()
     if manager._task is not None:

@@ -37,6 +37,7 @@ def create_source(settings: IngestionSettings) -> VesselSource:
     if settings.source == "recorded":
         return LiveAisSource(
             RecordedAisFileProvider(settings.resolve_path(settings.recorded_file)),
+            source_name="recorded",
             region=settings.region,
         )
     if settings.source == "replay":
@@ -139,7 +140,7 @@ class IngestionManager:
 
         self._health.tracked_vessels = len(self.store.list())
         details = getattr(self.source, "health", lambda: {})()
-        if self.source.name == "live":
+        if isinstance(self.source, LiveAisSource):
             details["source"] = self.source.name
             details["positions_accepted"] = self._positions_accepted
             details["last_position_accepted_at"] = self._health.last_processed_at

@@ -1,6 +1,7 @@
 """Persistent latest-vessel storage backed by SQLAlchemy."""
 
-from datetime import UTC, datetime
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, select, text
 from sqlalchemy.engine import Engine
@@ -13,9 +14,19 @@ from app.models import Vessel
 class DatabaseVesselStore:
     """Persist only the newest canonical observation for each MMSI."""
 
-    def __init__(self, engine: Engine) -> None:
+    def __init__(
+        self,
+        engine: Engine,
+        *,
+        expiry_seconds: float | None = None,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
         create_schema(engine)
         self._sessions: sessionmaker = session_factory(engine)
+        self._expiry = (
+            timedelta(seconds=expiry_seconds) if expiry_seconds is not None else None
+        )
+        self._clock = clock
 
     def update(self, vessel: Vessel) -> bool:
         """Atomically insert or replace a newer observation."""
@@ -28,12 +39,18 @@ class DatabaseVesselStore:
             values = vessel.model_dump(exclude={"observed_at"})
             session.add(VesselObservationRecord(**values, observed_at=observed_at))
             if current is None:
-                session.add(VesselRecord(**values, observed_at=observed_at))
+                session.add(
+                    VesselRecord(
+                        **values,
+                        observed_at=observed_at,
+                        updated_at=self._clock(),
+                    )
+                )
             else:
                 for key, value in values.items():
                     setattr(current, key, value)
                 current.observed_at = observed_at
-                current.updated_at = datetime.now(UTC)
+                current.updated_at = self._clock()
         return True
 
     @staticmethod
@@ -59,7 +76,10 @@ class DatabaseVesselStore:
         """Return current observations in stable MMSI order."""
 
         with self._sessions() as session:
-            rows = session.scalars(select(VesselRecord).order_by(VesselRecord.mmsi)).all()
+            query = select(VesselRecord)
+            if self._expiry is not None:
+                query = query.where(VesselRecord.updated_at >= self._clock() - self._expiry)
+            rows = session.scalars(query.order_by(VesselRecord.mmsi)).all()
             return [self._to_vessel(row) for row in rows]
 
     def clear(self) -> None:
