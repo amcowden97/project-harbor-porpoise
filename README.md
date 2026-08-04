@@ -17,6 +17,12 @@ Open <http://localhost:8000>. Health status is available at
 <http://localhost:8000/health>, and fixture vessels at
 <http://localhost:8000/api/v1/vessels>.
 
+The dashboard opens on a Puget Sound overview. Select any vessel marker to see
+its name, MMSI, position, speed, course, and observation timestamp. The layout
+adapts to desktop and mobile screens. Its viewport is configured in
+`config/settings.toml`, so deployments can target another region without
+changing frontend code.
+
 ## Dashboard network requirements
 
 The current dashboard requires browser internet access. MapLibre GL JS 5.6.1
