@@ -29,22 +29,53 @@ directory, which keeps Windows, Linux, local, and container behavior aligned.
 
 ## Database
 
-SQLAlchemy 2 is the selected persistence abstraction, but Sprint 1 deliberately
-does not create tables or a database connection. Future migrations belong in
-`migrations/`. Until persistence is introduced, the repository adapter reads
-validated records from `data/fixtures/vessels.json`.
+SQLAlchemy 2 maps the canonical vessel model to SQLite. The `vessels` table is
+keyed by MMSI and retains the newest accepted observation for each vessel. Every
+accepted update is also appended to `vessel_observations`. Composite indexes on
+`(observed_at, mmsi)` and `(mmsi, observed_at)` support chronological and
+latest-per-vessel snapshot queries without scanning the live table.
+API and ingestion containers share a named volume, so vessel state survives
+process and container restarts. The initial idempotent schema is documented in
+`migrations/001_create_vessels.sql`.
 
 ## Ingestion pipeline
 
-Fixture, replay, and live TCP sources normalize observations and validate them
-as `app.models.Vessel`. The live provider handles raw NMEA transport separately
-from decoding and normalization. The latest-state store applies ordering and
-live-vessel expiry. The API reads canonical records and never exposes a
-source-specific payload.
+Fixture, recorded-file, replay, and live TCP sources normalize observations and
+validate them as `app.models.Vessel`. Raw NMEA transport is separate from AIS
+decoding and normalization. The persistent store rejects stale updates and
+keeps the latest observation for each MMSI. The API reads canonical database
+records and never exposes a source-specific payload.
 
 ```text
-provider/source -> normalize -> Vessel validation -> latest state -> /api/v1
+provider/source -> AIS decode -> Vessel validation -> SQLite -> /api/v1
 ```
+
+The recorded provider performs one pass with no pacing or looping. It and a
+future receiver use the same decoder, normalization, database, and REST API
+boundaries, so changing transports does not change downstream contracts.
+
+## Historical replay
+
+Replay is a read-only projection over `vessel_observations`. It never invokes a
+source, ingestion manager, decoder, or live-store update, so seeking and playback
+cannot modify live vessel state. A process-local controller advances a virtual UTC
+cursor from a monotonic clock. Pause, resume, seeking, and the supported 1x, 2x,
+5x, and 10x speeds only change that virtual clock.
+
+```text
+vessel_observations -> indexed snapshot query -> replay clock -> /api/v1/replay/vessels
+```
+
+- `GET /api/v1/replay` returns availability, recorded bounds, cursor, and speed.
+- `PATCH /api/v1/replay` accepts any of `paused`, `speed`, and `seek`.
+- `GET /api/v1/replay/vessels` returns the same `VesselCollection` envelope as
+  `GET /api/v1/vessels`, at the current cursor.
+
+For example, start at five-times speed by sending
+`{"seek":"2026-07-30T16:00:00Z","speed":5,"paused":false}` to the PATCH endpoint.
+The Dashboard can switch modes by changing only its vessel URL; rendering and the
+canonical model remain unchanged. The observation table is also an extension point
+for future session metadata and time-aligned overlays.
 
 ## Future plugins
 
