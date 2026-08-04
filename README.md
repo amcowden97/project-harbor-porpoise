@@ -14,8 +14,19 @@ docker compose up --build
 ```
 
 Open <http://localhost:8000>. Health status is available at
-<http://localhost:8000/health>, and fixture vessels at
+<http://localhost:8000/health>, and persisted vessels at
 <http://localhost:8000/api/v1/vessels>.
+
+Docker imports the bundled recorded NMEA AIS capture into a persistent SQLite
+volume before starting the API. See [docs/backend-pipeline.md](docs/backend-pipeline.md)
+for the capture format, configuration variables, persistence behavior, and
+service boundaries.
+
+Accepted observations are also retained for historical playback. Use
+`GET /api/v1/replay` for the recorded range and playback state,
+`PATCH /api/v1/replay` to pause, seek, or change speed, and
+`GET /api/v1/replay/vessels` for the snapshot at the replay cursor. The replay
+architecture is documented in [docs/architecture.md](docs/architecture.md#historical-replay).
 
 The dashboard opens on a Puget Sound overview. Select any vessel marker to see
 its name, MMSI, position, speed, course, and observation timestamp. The layout

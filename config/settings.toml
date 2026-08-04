@@ -6,7 +6,9 @@ default_radius_miles = 50
 
 [ingestion]
 source = "fixture"
+enabled = true
 fixture_file = "data/fixtures/vessels.json"
+recorded_file = "data/recorded/ais_capture.jsonl"
 replay_file = "data/fixtures/ais_replay.jsonl"
 replay_speed = 1.0
 replay_loop = true
@@ -25,3 +27,9 @@ min_latitude = 46.8
 max_latitude = 49.1
 min_longitude = -124.0
 max_longitude = -121.5
+
+[database]
+url = "sqlite:///data/harbor_porpoise.db"
+
+[logging]
+level = "INFO"

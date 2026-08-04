@@ -48,6 +48,8 @@ class IngestionSettings(BaseModel):
     """Configuration for the active vessel observation source."""
 
     source: str = "fixture"
+    enabled: bool = True
+    recorded_file: Path = Path("data/recorded/ais_capture.jsonl")
     fixture_file: Path = Path("data/fixtures/vessels.json")
     replay_file: Path = Path("data/fixtures/ais_replay.jsonl")
     replay_speed: float = Field(default=1.0, gt=0)
@@ -63,8 +65,20 @@ class IngestionSettings(BaseModel):
         return path if path.is_absolute() else PROJECT_ROOT / path
 
 
+class DatabaseSettings(BaseModel):
+    """Persistent database connection settings."""
+
+    url: str = "sqlite:///data/harbor_porpoise.db"
+
+
+class LoggingSettings(BaseModel):
+    """Structured service logging settings."""
+
+    level: str = "INFO"
+
+
 class Settings(BaseModel):
-    """Geographic and display settings for this station."""
+    """Geographic, data, and operational settings for this station."""
 
     station_name: str
     latitude: float = Field(ge=-90, le=90)
@@ -72,6 +86,8 @@ class Settings(BaseModel):
     map_zoom: float = Field(default=9.5, ge=0, le=22)
     default_radius_miles: float = Field(gt=0)
     ingestion: IngestionSettings = Field(default_factory=IngestionSettings)
+    database: DatabaseSettings = Field(default_factory=DatabaseSettings)
+    logging: LoggingSettings = Field(default_factory=LoggingSettings)
 
 
 @lru_cache
@@ -83,6 +99,9 @@ def get_settings() -> Settings:
         values = tomllib.load(settings_file)
     ingestion = values.setdefault("ingestion", {})
     live = ingestion.setdefault("live", {})
+    database = values.setdefault("database", {})
+    logging_settings = values.setdefault("logging", {})
+
     def boolean(value: str) -> bool:
         if value.lower() in {"1", "true", "yes", "on"}:
             return True
@@ -95,6 +114,10 @@ def get_settings() -> Settings:
         str, tuple[dict[str, object], str, Callable[[str], object]]
     ] = {
         "HARBOR_PORPOISE_INGESTION_SOURCE": (ingestion, "source", str),
+        "HARBOR_PORPOISE_INGESTION_ENABLED": (ingestion, "enabled", boolean),
+        "HARBOR_PORPOISE_RECORDED_FILE": (ingestion, "recorded_file", Path),
+        "HARBOR_PORPOISE_DATABASE_URL": (database, "url", str),
+        "HARBOR_PORPOISE_LOG_LEVEL": (logging_settings, "level", str),
         "HARBOR_PORPOISE_REPLAY_SPEED": (ingestion, "replay_speed", float),
         "HARBOR_PORPOISE_REPLAY_LOOP": (ingestion, "replay_loop", boolean),
         "HARBOR_PORPOISE_VESSEL_EXPIRY_SECONDS": (

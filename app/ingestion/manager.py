@@ -10,6 +10,7 @@ from app.config import IngestionSettings
 from app.ingestion.base import SourceConfigurationError, VesselSource
 from app.ingestion.fixture import FixtureVesselSource
 from app.ingestion.live import LiveAisSource
+from app.ingestion.providers.file import RecordedAisFileProvider
 from app.ingestion.providers.tcp import TcpAisProvider
 from app.ingestion.replay import ReplayVesselSource
 from app.ingestion.store import VesselStore
@@ -33,6 +34,11 @@ def create_source(settings: IngestionSettings) -> VesselSource:
 
     if settings.source == "fixture":
         return FixtureVesselSource(settings.resolve_path(settings.fixture_file))
+    if settings.source == "recorded":
+        return LiveAisSource(
+            RecordedAisFileProvider(settings.resolve_path(settings.recorded_file)),
+            region=settings.region,
+        )
     if settings.source == "replay":
         return ReplayVesselSource(
             settings.resolve_path(settings.replay_file),
@@ -55,7 +61,7 @@ def create_source(settings: IngestionSettings) -> VesselSource:
         )
     raise SourceConfigurationError(
         f"unsupported ingestion source {settings.source!r}; "
-        "expected 'fixture', 'replay', or 'live'"
+        "expected 'fixture', 'recorded', 'replay', or 'live'"
     )
 
 
