@@ -95,3 +95,6 @@ clients remain separate future concerns.
 - Ruff reports no lint violations.
 - GitHub Actions runs the same checks on supported Python versions.
 - Setup and operation are documented for Windows and Linux.
+
+For milestone status and deliberately deferred work, continue to the
+[project roadmap](roadmap.md) and [known issues](known-issues.md).

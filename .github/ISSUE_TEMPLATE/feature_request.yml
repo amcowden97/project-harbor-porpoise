@@ -1,0 +1,38 @@
+name: Improvement proposal
+description: Suggest a focused project or documentation improvement
+title: "[Proposal]: "
+labels: [enhancement, needs-triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: Who benefits, and what is difficult today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed outcome
+      description: Describe the outcome, not only an implementation.
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Roadmap fit
+      options: [RC1 readiness, Future hardware, Long-term direction, Documentation/community, Unsure]
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and constraints
+      description: Note compatibility, privacy, offline, or hardware implications.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I reviewed the roadmap and searched existing issues.
+          required: true

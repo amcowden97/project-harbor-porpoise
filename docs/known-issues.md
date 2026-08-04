@@ -17,3 +17,6 @@
   verified and are outside RC1.
 - AIS message coverage remains limited to the types in the live AIS guide.
 
+For milestone ownership and sequencing, see the [roadmap](roadmap.md). If a
+limitation affects your setup, follow [troubleshooting](troubleshooting.md)
+before filing a bug.

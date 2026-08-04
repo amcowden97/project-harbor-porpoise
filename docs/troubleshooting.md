@@ -50,3 +50,5 @@ Remove-Item -Recurse -Force .tmp
 The Starlette `TestClient` deprecation warning is tracked technical debt, not a
 test failure.
 
+If these steps do not resolve a reproducible problem, use the repository bug
+report template and include sanitized environment details and logs.

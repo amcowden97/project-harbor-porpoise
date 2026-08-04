@@ -1,5 +1,8 @@
 # Harbor Porpoise RC1 release draft
 
+RC1 is not yet approved. Docker startup and named-volume persistence remain
+explicit release gates; see the [roadmap](../roadmap.md).
+
 ## Summary
 
 RC1 integrates the modular dashboard, recorded AIS ingestion worker, SQLite
@@ -70,4 +73,3 @@ abstraction for a later milestone.
 The branch is software-complete for local RC1 review with recorded AIS. Final
 RC1 approval remains blocked on Docker startup and actual container-restart
 persistence verification on a Docker-capable host.
-
