@@ -4,6 +4,9 @@ Harbor Porpoise is a local maritime awareness application. This repository
 currently contains the foundation: a FastAPI service and a small fixture data
 set representing vessels near Bremerton, Washington.
 
+For a complete first-run guide, recorded-capture workflow, configuration
+reference, and troubleshooting, see [RC1 getting started](docs/getting-started.md).
+
 ## Run with Docker
 
 Docker Desktop (Windows/macOS) or Docker Engine with the Compose plugin (Linux)

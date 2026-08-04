@@ -1,6 +1,7 @@
 # Harbor Porpoise technical debt
 
-The following items are intentionally deferred from the v0.2 local prototype.
+The following items are intentionally deferred from RC1 or require validation
+before v1.0.
 
 ## Runtime and test dependencies
 
